@@ -202,6 +202,9 @@
       <div>
         <label class="field-label" for="layerSelect">Orthophoto Layer</label>
         <select id="layerSelect"></select>
+        <label style="display:flex; align-items:center; gap:6px; margin-top:8px; font-size:12px; cursor:pointer; color:var(--muted);">
+          <input type="checkbox" id="zoomToExtentCheck" checked /> Zoom to extent
+        </label>
       </div>
 
       <div class="section">
@@ -535,7 +538,8 @@
         return;
       }
       const meta = await loadLayerMeta(e.target.value);
-      applyLayer(meta, true);
+      const shouldFit = document.getElementById("zoomToExtentCheck").checked;
+      applyLayer(meta, shouldFit);
     });
 
     document.getElementById("opacitySlider").addEventListener("input", updateOverlayOpacity);
