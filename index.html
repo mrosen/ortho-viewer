@@ -272,6 +272,7 @@
   <script src="./config.local.js" onerror="void 0"></script>
   <script>
     const STORAGE_KEY = "ortho_viewer_gmaps_api_key";
+    const NONE_LAYER_ID = "__none__";
     let map = null;
     let layersManifest = [];
     let activeMeta = null;
@@ -348,6 +349,10 @@
 
       const select = document.getElementById("layerSelect");
       select.innerHTML = "";
+      const noneOpt = document.createElement("option");
+      noneOpt.value = NONE_LAYER_ID;
+      noneOpt.textContent = "-- None --";
+      select.appendChild(noneOpt);
       for (const layer of layersManifest) {
         const opt = document.createElement("option");
         opt.value = layer.id;
@@ -356,8 +361,14 @@
       }
 
       const preferred = getInitialLayerId();
-      if (preferred && layersManifest.some((l) => l.id === preferred)) {
+      if (preferred.toLowerCase() === "none" || preferred === NONE_LAYER_ID) {
+        select.value = NONE_LAYER_ID;
+      } else if (preferred && layersManifest.some((l) => l.id === preferred)) {
         select.value = preferred;
+      } else if (layersManifest.length > 0) {
+        select.value = layersManifest[0].id;
+      } else {
+        select.value = NONE_LAYER_ID;
       }
     }
 
@@ -371,6 +382,18 @@
       const meta = await resp.json();
       metaCache.set(layerId, meta);
       return meta;
+    }
+
+    function clearLayer() {
+      activeMeta = null;
+      activeOverlay = null;
+      if (map) {
+        map.overlayMapTypes.clear();
+      }
+      document.getElementById("statGsd").textContent = "—";
+      document.getElementById("statZooms").textContent = "—";
+      document.getElementById("statTiles").textContent = "—";
+      document.getElementById("statSize").textContent = "—";
     }
 
     function applyLayer(meta, shouldFit = true) {
@@ -434,8 +457,10 @@
 
     window.initOrthoMap = async function () {
       const selectedId = document.getElementById("layerSelect").value;
-      const initialLayer = layersManifest.find((l) => l.id === selectedId) || layersManifest[0];
-      const center = initialLayer?.center || { lat: 33.2242, lng: -117.2580 };
+      const initialLayer = selectedId === NONE_LAYER_ID
+        ? null
+        : (layersManifest.find((l) => l.id === selectedId) || layersManifest[0]);
+      const center = initialLayer?.center || layersManifest[0]?.center || { lat: 33.2242, lng: -117.2580 };
 
       map = new google.maps.Map(document.getElementById("map"), {
         center,
@@ -476,6 +501,8 @@
       if (initialLayer) {
         const meta = await loadLayerMeta(initialLayer.id);
         applyLayer(meta, true);
+      } else {
+        clearLayer();
       }
       document.getElementById("curZoom").textContent = String(map.getZoom());
     };
@@ -503,6 +530,10 @@
     });
 
     document.getElementById("layerSelect").addEventListener("change", async (e) => {
+      if (e.target.value === NONE_LAYER_ID) {
+        clearLayer();
+        return;
+      }
       const meta = await loadLayerMeta(e.target.value);
       applyLayer(meta, true);
     });
